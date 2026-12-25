@@ -13,7 +13,7 @@ const uret = (n) => { const h = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.ge
 
 // Sayfa GitHub'da, oyun sunucusu Cloudflare'de
 const YOL = location.pathname.replace(/[^/]*$/, ''), KOK = location.origin + YOL;
-const SUNUCU = /^localhost$/.test(location.hostname) ? 'http://localhost:8787' : 'https://denk.umutfirtina.workers.dev', uc = () => SUNUCU + '/api/ws?o=' + kod;
+const SUNUCU = /^localhost$/.test(location.hostname) ? 'http://localhost:8787' : 'https://denk.umutfirtina.workers.dev', uc = (k = kod) => SUNUCU + '/api/ws?o=' + k;
 
 // ---------- Durum ----------
 let kod = (new URLSearchParams(location.search).get('o') || '').toLowerCase();
@@ -69,6 +69,7 @@ setInterval(() => {
 }, 3000);
 let sonP = 0, pSay = 0;
 document.addEventListener('visibilitychange', () => {
+  if (!kod) ciz();
   if (document.hidden || !kod) return;
   if (!ws || ws.readyState > 1) return baglan();
   const t = Date.now(); yolla({ t: 'p' }); setTimeout(() => { if (sonMesaj < t) baglan(); }, 2500);
@@ -83,7 +84,7 @@ function al(m) {
     if (m.g !== oyunNo) { if (oyunNo) { gorulen = 0; taslak = ''; } oyunNo = m.g; yol = false; hata = ''; if (!once) gorulen = m.gonderdi[ben] || !m.hist.length ? m.hist.length : m.hist.length - 1; }
     const o = m.p[1 - ben];
     if (o && !o.on) karsiYok ||= Date.now(); else { karsiYok = 0; denendi = 0; }
-    kutu.yaz('oz-' + kod, JSON.stringify({ g: m.g, hist: m.hist, bitti: m.bitti, tema: m.tema, adlar: m.p.map((x) => (x ? x.ad : '')), yuzler: m.p.map((x) => x?.yuz || 0), ben, w: m.benim, t: Date.now() }));
+    kutu.yaz('oz-' + kod, JSON.stringify({ g: m.g, hist: m.hist, bitti: m.bitti, tema: m.tema, adlar: m.p.map((x) => (x ? x.ad : '')), yuzler: m.p.map((x) => x?.yuz || 0), ben, w: m.benim, o: !!m.gonderdi[1 - ben], t: Date.now() }));
     if (m.bitti) denkYaz(kod, ozetOku());
     if (once && once.hist && m.g === once.g && m.hist.length > once.hist.length && !az.matches) { if (m.bitti) denkT = Date.now(); else { arada = Date.now() + 1250; setTimeout(ciz, 1270); } }
     if (m.bitti && once && !once.bitti && navigator.vibrate) navigator.vibrate([30, 60, 90]);
@@ -180,10 +181,12 @@ function ciz(zorla) {
   if (e === 'menu' || e === 'profil' || e === 'dost') sahne(p, menuYer(H, sp), null);
   $('#oyun').classList.toggle('son', e === 'yol');
   boya(z);
+  if (e === 'yaz' || e === 'ac') durumYaz(O, yok);
+  menuIzle(e === 'menu' && !document.hidden);
   if (anahtar === sonAnahtar && !zorla) return;
   const ayni = JSON.parse(sonAnahtar || '[]')[0] === e; sonAnahtar = anahtar;
   const E = $('#ekran');
-  if (e === 'yaz' && ayni && $('#w')) { $('#durum').textContent = durumu(O, yok, st.gonderdi[o]); yazSig?.(); return; }
+  if (e === 'yaz' && ayni && $('#w')) { yazSig?.(); return; }
   const en = Math.min(innerWidth, 480) - 48;
   const kelime = (t, sinif, y, bosluk) => { const boy = Math.min(180, bosluk * 0.8); return `<div class="kel ${sinif} ac" style="top:${y}px;font-size:${punto(t, en, boy)}px">${kacis(buyuk(t))}</div>`; };
   const ustO = (56 + sp + orta - g - 22) / 2 + 8, dip = 150, altO = (orta + g + 34 + H - dip) / 2, ub = orta - g - 80 - sp, ab = H - dip - orta - g - 34;
@@ -205,7 +208,7 @@ function ciz(zorla) {
       <div class="hata" role="alert">${kacis(hata)}</div><button id="gonder">Kelimeyi gönder</button></form>`;
   if (e === 'bekle') h = `${bas(O, T)}${ork(yok ? 'davet' : 'dusunuyor', bu, bk, '', yO)}<div class="kel a soz${bk < 64 ? '' : ' alt'}" style="top:${bk < 64 ? ustO : bu + bk + 20}px">${yok ? kacis(O) + ' bağlantıda değil' : kacis(O) + ' düşünüyor'}</div>${kelime(st.benim, '', altO, ab).replace(' ac"', '"')}<div class="dip"><div class="sat"><span>${kacis(B)}, sen</span><span>Gönderildi</span></div>${yok ? '<p>Dönünce oyun kaldığı yerden sürer.</p>' : ''}</div>`;
   if (e === 'olmadi') h = bas(O, T) + ork('olmadi', H * 0.5 - Math.min(230, H * 0.34) / 2, Math.min(230, H * 0.34), '', yO, yB);
-  if (e === 'ac') h = `${bas(O, T)}${kelime(son[o], 'a', ustO, ub)}${kelime(son[ben], '', altO, ab)}<div class="dip"><div class="sat"><span>${kacis(B)}, sen</span></div><button id="devam">Yeni kelime yaz</button></div>`;
+  if (e === 'ac') h = `${bas('', T).replace('<span></span>', '<span id="durum"></span>')}${kelime(son[o], 'a', ustO, ub)}${kelime(son[ben], '', altO, ab)}<div class="dip"><div class="sat"><span>${kacis(B)}, sen</span></div><button id="devam">Yeni kelime yaz</button></div>`;
   if (e === 'yakin') { const c = st.yakin.cift, a2 = (orta + g + 34 + H - 226) / 2, b2 = H - 226 - orta - g - 34;
     h = `${bas(O, T)}${kelime(c[o], 'a', ustO, ub)}${kelime(c[ben], '', a2, b2)}<div class="dip">${st.yakin.oy === null ? '<p style="font-weight:700;text-align:center">Çok benziyorlar. Aynı kelime sayalım mı?</p><button id="evet">Aynı sayalım</button><button class="cer" id="hayir">Devam edelim</button>' : `<p style="font-weight:700;text-align:center">${kacis(O)} karar veriyor</p>`}</div>`; }
   if (e === 'esles') { const w = son[ben], iki = buyuk(son[0]) !== buyuk(son[1]), iy = Math.min(orta + 86, H - (iki ? 336 : 304)), kb = Math.min(180, punto(w, en, 160)), gc = canliDenk ? ' gec' : '', dk = Math.min(200, iy - 104 - kb * 0.42 - 72 - sp);
@@ -215,6 +218,8 @@ function ciz(zorla) {
   E.innerHTML = h.replace('value="\0"', `value="${kacis(ad)}"`); bagla(e, O, yok); if (adOdak && $('#ad')) { const a = $('#ad'); a.focus(); a.setSelectionRange(a.value.length, a.value.length); }
 }
 const durumu = (O, yok, g) => (g ? O + ' kelimesini yazdı, denk gelmeyi bekliyor' : yok ? O + ' bağlantıda değil' : O + ' düşünüyor');
+// Karsi taraf yazdiysa ust satir koyu bir etikete doner
+function durumYaz(O, yok) { const d = $('#durum'), g = st.gonderdi[1 - st.ben], t = durumu(O, yok, g); if (d && d.textContent !== t) { d.textContent = t; d.classList.toggle('bekler', !!g); } }
 function tekrarD(O, acik) {
   const b = st.ben, c = acik ? 'cer' : 'cer" style="color:var(--p);box-shadow:inset 0 0 0 3px var(--p)';
   if (st.tekrar[b]) return `<button class="${c}" id="tekrar" disabled>${kacis(O)} bekleniyor</button>`;
@@ -225,7 +230,7 @@ const link = () => KOK + '?o=' + kod;
 function bagla(e, O, yok) {
   const tik = (q, f) => { const x = $(q); if (x) x.onclick = f; }, form = $('form');
   if (form && e === 'ana') form.onsubmit = (v) => { v.preventDefault(); if (adAl()) ciz(1); };
-  menuBagla(e, tik);
+  menuBagla(e, tik); if (e === 'yaz' || e === 'ac') durumYaz(O, yok);
   if (form && e === 'davet') form.onsubmit = (v) => { v.preventDefault(); if (adAl() && !yolla({ t: 'katil', ad, yuz })) serit('Bağlantı kuruluyor'); };
   tik('#yeni', menuye); tik('#dene', () => { duz = !duz || !window.WebSocket; baglan(); });
   tik('#kopya', async () => { try { await navigator.clipboard.writeText(link()); $('#kopya span').textContent = 'Kopyalandı'; } catch { prompt('Linki kopyala', link()); } });
@@ -234,7 +239,6 @@ function bagla(e, O, yok) {
   tik('#evet', () => yolla({ t: 'oy', r: st.hist.length, v: true })); tik('#hayir', () => yolla({ t: 'oy', r: st.hist.length, v: false }));
   tik('#tekrar', () => yolla({ t: 'tekrar', g: st.g })); tik('#yolgor', () => { yol = true; ciz(); });
   if (e === 'yaz') {
-    $('#durum').textContent = durumu(O, yok, st.gonderdi[1 - st.ben]);
     // punto sabit durur; yalniz satira sigmayan uzun kelimede kuculur
     const w = $('#w'); let son = 0; const sig = () => { const f = Math.max(28, punto(w.value || 'kelimen', w.clientWidth - 10, Math.min(80, (w.parentElement.clientHeight || 90) * 0.78))); if (f !== son) w.style.fontSize = (son = f) + 'px'; };
     w.oninput = () => { taslak = w.value; if (hata) { hata = ''; $('.hata').textContent = ''; } sig(); }; sig(); yazSig = sig;

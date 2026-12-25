@@ -29,7 +29,7 @@ const menuYer = (H, sp) => Math.max(200 + sp, Math.round(H * 0.35));
 const dis = [52, 60, 84];
 function menuCiz(H, sp, p) {
   const M = menuYer(H, sp), cb = Math.min(132, M - 128 - sp), Y = yarimlar(), D = dostlar();
-  const satir = (x) => `<button class="satir" data-oyun="${x.k}">${avatar(x.yuzler?.[1 - x.ben])}<span><b>${kacis(x.adlar[1 - x.ben] || 'Arkadaşın')}</b><small>${x.hist.length + 1}. tur</small></span><i class="${x.w ? '' : 'sira'}">${x.w ? 'Cevap bekliyor' : 'Sıra sende'}</i></button>`;
+  const satir = (x) => `<button class="satir" data-oyun="${x.k}">${avatar(x.yuzler?.[1 - x.ben])}<span><b>${kacis(x.adlar[1 - x.ben] || 'Arkadaşın')}</b><small>${x.o && !x.w ? 'Kelimesini yazdı, denk gelmeyi bekliyor' : x.hist.length + 1 + '. tur'}</small></span><i class="${x.w ? '' : 'sira'}">${x.w ? 'Cevap bekliyor' : 'Sıra sende'}</i></button>`;
   const kisiS = (d, i) => `<button class="satir" data-dost="${i}">${avatar(d.yuz)}<span><b>${kacis(d.ad)}</b><small>${d.L.length} kez, ${d.L.length > 1 ? 'en hızlısı ' : ''}${enAz(d.L)} turda</small></span><i class="ok">${SIMGE.geri}</i></button>`;
   return `<div class="bas"><span class="marka">DENK</span></div>
     <button id="profilim" style="top:${50 + sp}px" aria-label="Profilim: ${kacis(kutu.oku('ad'))}"><span class="anim2" style="height:${cb}px">${avatar(yuz)}</span><span class="adim">${kacis(kutu.oku('ad'))} ${SIMGE.kalem}</span></button>
@@ -46,7 +46,26 @@ function profilCiz(H, sp, p) {
     ${D.length ? `<div class="sayilar">${kut(D.length, 'kez denk geldin')}${kut(Math.min(...D.map((x) => x.hist.length)), 'turda, en hızlısı')}${kut(kacis(sik), 'en çok onunla')}</div>` : ''}
     <p class="not">Adın, karakterin ve oyunların bu tarayıcıda saklanır.</p>${D.length || yarimlar().length ? '<button class="ince" id="sil">Oyun geçmişini sil</button>' : ''}</div>`;
 }
+// Menu acikken yarim oyunlar sunucudan izlenir: arkadas yazinca satir kendiliginden degisir
+let izlenen = new Map();
+function menuIzle(acik) {
+  if (!acik) { izlenen.forEach((w) => { w.onmessage = null; try { w.close(); } catch {} }); return izlenen.clear(); }
+  if (!window.WebSocket) return;
+  yarimlar().slice(0, 6).forEach(({ k }) => {
+    if (izlenen.has(k)) return;
+    let w; try { w = new WebSocket(uc(k).replace(/^http/, 'ws')); } catch { return; } izlenen.set(k, w);
+    w.onopen = () => w.send(JSON.stringify({ t: 'merhaba', oda: k, id: uret(24) }));
+    w.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch { return; } const z = jsonOku('oz-' + k, null);
+      if (m.t !== 'durum' || !z || !m.p[0] || !m.p[1] || m.g < z.g || (m.g === z.g && m.hist.length < z.hist.length)) return;
+      const y = { ...z, g: m.g, hist: m.hist, bitti: m.bitti, tema: m.tema, adlar: m.p.map((x) => x.ad), yuzler: m.p.map((x) => x.yuz || 0), w: m.gonderdi[z.ben] ? z.w || '…' : null, o: m.gonderdi[1 - z.ben] };
+      if (JSON.stringify(y) === JSON.stringify(z)) return;
+      kutu.yaz('oz-' + k, JSON.stringify({ ...y, t: Date.now() })); if (!kod && hangi() === 'menu') ciz(1);
+    };
+  });
+}
 function sifirla() {
+  menuIzle(false);
   if (ws) { ws.onclose = ws.onmessage = null; try { ws.close(); } catch {} ws = null; } clearTimeout(zaman); serit('');
   kod = ''; st = null; kur = false; gorulen = 0; oyunNo = 0; yol = false; taslak = ''; hata = ''; karsiYok = 0; denendi = 0; profilde = false; arsiv = dost = null; arada = denkT = 0;
 }

@@ -73,3 +73,6 @@ small{display:block;font:600 18px/1.25 'Barlow Condensed','Arial Narrow',sans-se
 .satir .ok{transform:scaleX(-1)}.satir .ok .sim{margin:0;width:20px;height:20px}
 .ikili .ug{fill:var(--b)}.ikili .ag{fill:var(--p)}.govde>.sayilar{margin:0 0 14px}
 .ikili .ork{overflow:visible}
+.bas #durum.bekler{background:var(--k);color:var(--p);border-radius:16px;padding:9px 14px 10px;margin:-7px 0 0 -6px;font-size:19px;animation:bekler .35s ease-out}
+@keyframes bekler{from{transform:scale(.9);opacity:0}}
+.satir small{line-height:1.1}.satir .sira{flex:none}
