@@ -13,7 +13,7 @@ const uret = (n) => { const h = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.ge
 
 // Sayfa GitHub'da, oyun sunucusu Cloudflare'de
 const YOL = location.pathname.replace(/[^/]*$/, ''), KOK = location.origin + YOL;
-const SUNUCU = /^localhost$/.test(location.hostname) ? 'http://localhost:8787' : 'https://@@SUNUCU@@', uc = () => SUNUCU + '/api/ws?o=' + kod;
+const SUNUCU = /^localhost$/.test(location.hostname) ? 'http://localhost:8787' : 'https://denk.umutfirtina.workers.dev', uc = () => SUNUCU + '/api/ws?o=' + kod;
 
 // ---------- Durum ----------
 let kod = (new URLSearchParams(location.search).get('o') || '').toLowerCase();
